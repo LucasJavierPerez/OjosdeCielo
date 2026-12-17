@@ -182,7 +182,7 @@ export const clinica = {
       'https://www.google.com/maps/search/?api=1&query=Sobremonte+1245,+R%C3%ADo+Cuarto,+C%C3%B3rdoba,+Argentina',
   },
   telefonos: [
-    { etiqueta: 'Principal', visible: '358 348-7972', whatsapp: '5493583487972' },
+    { etiqueta: 'Principal', visible: '358 571-8223', whatsapp: '5493585718223' },
     { etiqueta: 'Alternativo', visible: '358 562-1487', whatsapp: '5493585621487' },
   ] satisfies readonly Telefono[],
   instagram: {
