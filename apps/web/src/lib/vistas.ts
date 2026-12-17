@@ -37,6 +37,11 @@ export interface TiemposTransicion {
   entrada: number;
 }
 
+/** Si la persona pidió menos movimiento en su sistema. */
+export function pidioMenosMovimiento(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** Con menos movimiento: un fundido breve en cada mitad, sin desplazamientos. */
 export const FUNDIDO_BREVE_MS = 180;
 

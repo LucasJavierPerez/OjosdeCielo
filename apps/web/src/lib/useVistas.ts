@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   HASH_ENTRADA,
+  pidioMenosMovimiento,
   type Ritmo,
   tiemposTransicion,
   type Vista,
@@ -13,10 +14,6 @@ import {
  * - `entrando`: la vista nueva sube y el velo se disipa.
  */
 export type Fase = 'quieta' | 'saliendo' | 'entrando';
-
-function pidioMenosMovimiento(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 function urlLimpia(): string {
   return `${window.location.pathname}${window.location.search}`;
