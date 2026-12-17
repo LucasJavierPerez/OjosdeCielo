@@ -1,0 +1,605 @@
+@import "@ojosdecielo/ui/estilos.css";
+
+/* Tipografía: sólo pilas del sistema. El CSP de la clínica no permite fuentes
+ * ni hojas de estilo externas (infra/Caddyfile), y tampoco hace falta: una
+ * serif editorial para los títulos y la sans del sistema para el resto. */
+@theme {
+  --font-display:
+    ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow-suave:
+    0 1px 2px oklch(0.3 0.02 180 / 0.05), 0 12px 32px -12px oklch(0.3 0.04 180 / 0.18);
+  --shadow-flotante:
+    0 2px 4px oklch(0.3 0.02 180 / 0.04), 0 28px 60px -20px oklch(0.3 0.06 180 / 0.3);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background-color: #fafaf9;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes flotar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes deriva-nube {
+  from {
+    transform: translate3d(-3%, 0, 0);
+  }
+  to {
+    transform: translate3d(5%, 1.5%, 0);
+  }
+}
+
+@keyframes respirar {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.035);
+  }
+}
+
+@keyframes parpadeo {
+  0%,
+  93%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes menear {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(13deg);
+  }
+}
+
+@keyframes oreja {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0deg);
+  }
+  90% {
+    transform: rotate(-9deg);
+  }
+  93% {
+    transform: rotate(3deg);
+  }
+  96% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes mecer {
+  0%,
+  100% {
+    transform: rotate(-2.4deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+
+/* Mascotas acuareladas. Todas pivotan desde las patas (transform-origin abajo) y
+ * se mueven poco: lo justo para que se sientan respirando, no para que bailen. */
+
+/* Perro dorado: respira con el cuerpo entero (se ensancha un poco al subir) y,
+ * de a ratos, ladea la cabeza con curiosidad. Ciclo largo y desparejo (7,5 s). */
+@keyframes vida-dorado {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  14% {
+    transform: scale(1.007, 1.018) rotate(-0.5deg);
+  }
+  28% {
+    transform: scale(1, 1) rotate(-1.6deg);
+  }
+  44% {
+    transform: scale(1.007, 1.018) rotate(-1.6deg);
+  }
+  58% {
+    transform: scale(1, 1) rotate(-0.2deg);
+  }
+  74% {
+    transform: scale(1.007, 1.018) rotate(1.4deg);
+  }
+  88% {
+    transform: scale(1, 1) rotate(0.5deg);
+  }
+}
+
+/* Perro manchado: respira tranquilo y se mece apenas, como si escuchara la brisa. */
+@keyframes vida-manchado {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-1.5px) scale(1.005, 1.016) rotate(-0.9deg);
+  }
+  50% {
+    transform: translateY(0) scale(1, 1) rotate(0.2deg);
+  }
+  75% {
+    transform: translateY(-1.2px) scale(1.005, 1.014) rotate(0.9deg);
+  }
+}
+
+/* Gata siamesa: la respiración honda y lenta de quien duerme bien. */
+@keyframes vida-gata {
+  0%,
+  100% {
+    transform: scale(1.028, 0.985);
+  }
+  50% {
+    transform: scale(0.99, 1.045);
+  }
+}
+
+/* Gato atigrado: se estira para ver mejor y se balancea, atento a la mariposa. */
+@keyframes vida-atigrado {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  22% {
+    transform: translateY(-3.5px) rotate(-2deg);
+  }
+  42% {
+    transform: translateY(-1px) rotate(-0.6deg);
+  }
+  64% {
+    transform: translateY(-3px) rotate(1.8deg);
+  }
+  84% {
+    transform: translateY(0) rotate(0.6deg);
+  }
+}
+
+/* Caricia: se agacha un instante, salta contento y se acomoda (~560 ms). */
+@keyframes feliz {
+  0% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+  20% {
+    transform: translateY(1.5px) scale(1.035, 0.95) rotate(0deg);
+  }
+  46% {
+    transform: translateY(-9px) scale(0.975, 1.045) rotate(-2.2deg);
+  }
+  66% {
+    transform: translateY(-1px) scale(1.015, 0.985) rotate(1.8deg);
+  }
+  84% {
+    transform: translateY(-3.5px) scale(1, 1) rotate(-0.9deg);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+}
+
+/* La sombra de la gata sigue su respiración. */
+@keyframes sombra-aliento {
+  0%,
+  100% {
+    transform: translateX(-50%) scaleX(1.03);
+  }
+  50% {
+    transform: translateX(-50%) scaleX(0.97);
+  }
+}
+
+/* Una "z" de tinta de acuarela: sube despacio, crece y se disuelve. */
+@keyframes zeta {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6) rotate(-6deg);
+  }
+  18% {
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(18px, -52px) scale(1.25) rotate(8deg);
+  }
+}
+
+@keyframes asomar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes landing-entrar {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(24px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@layer utilities {
+  .entrada {
+    animation: aparecer 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .flotar {
+    animation: flotar 7s ease-in-out infinite;
+  }
+}
+
+/* Nubes de amanecer: manchas de color casi imperceptibles. */
+.nube {
+  border-radius: 9999px;
+  filter: blur(28px);
+  opacity: 0.9;
+  animation: deriva-nube 70s ease-in-out infinite alternate;
+}
+.nube-1 {
+  background: radial-gradient(closest-side, rgb(255 214 190 / 0.5), transparent);
+}
+.nube-2 {
+  background: radial-gradient(closest-side, rgb(189 226 230 / 0.5), transparent);
+  animation-duration: 95s;
+  animation-direction: alternate-reverse;
+}
+.nube-3 {
+  background: radial-gradient(closest-side, rgb(240 205 221 / 0.4), transparent);
+  animation-duration: 120s;
+}
+
+/* Prado: los costados y el borde inferior se disuelven en el marfil de la
+ * portada para que parezca una isla flotando, sin caja ni borde duro. */
+.pradera-mascara {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+    linear-gradient(to bottom, #000 0, #000 80%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+    linear-gradient(to bottom, #000 0, #000 80%, transparent 100%);
+  mask-composite: intersect;
+  cursor: grab;
+}
+.pradera-mascara:active {
+  cursor: grabbing;
+}
+
+/* Mascotas: cada movimiento nace de su propio punto de apoyo. */
+.mp-respirar,
+.mp-parpadeo,
+.mp-cola,
+.mp-oreja,
+.mp-hierba {
+  transform-box: fill-box;
+}
+.mp-respirar {
+  transform-origin: 50% 100%;
+  animation: respirar 5s ease-in-out infinite;
+}
+.mp-parpadeo {
+  transform-origin: 50% 50%;
+  animation: parpadeo 6s ease-in-out infinite;
+}
+.mp-cola {
+  transform-origin: 0% 90%;
+  animation: menear 1.6s ease-in-out infinite;
+}
+.mp-oreja {
+  transform-origin: 50% 100%;
+  animation: oreja 7s ease-in-out infinite;
+}
+.mp-hierba {
+  transform-origin: 50% 100%;
+  animation: mecer 6s ease-in-out infinite;
+}
+
+/* Mascotas acuareladas: cada una es un recorte que se mece con la brisa según su
+ * profundidad (--viento) y, si se lo permite, se inclina hacia el puntero (--ladeo,
+ * en grados). `--brisa`, `--brisa-abs` y `--ladeo` los escribe el bucle del prado. */
+.mp-foto {
+  transform-origin: 50% 100%;
+  transform: translate3d(
+      calc(-50% + var(--brisa, 0) * var(--viento, 0) * 1px),
+      calc(var(--brisa-abs, 0) * var(--viento, 0) * -0.4px),
+      0
+    )
+    rotate(calc(var(--ladeo, 0) * 1deg));
+  will-change: transform;
+}
+.mp-asomar {
+  animation: asomar 0.9s ease-out both;
+}
+
+/* Sombra de musgo bajo las patas: hunde al animal en la tierra y el pasto. */
+.mp-sombra {
+  position: absolute;
+  left: 50%;
+  bottom: -5%;
+  width: 104%;
+  height: 17%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgb(52 76 40 / 0.46) 0%,
+    rgb(70 98 52 / 0.28) 42%,
+    rgb(92 122 66 / 0.1) 68%,
+    transparent 76%
+  );
+}
+.mp-sombra-aliento {
+  animation: sombra-aliento 4.6s ease-in-out infinite;
+}
+
+/* Cada animal es un botón: tocarlo (o clicarlo) lo alegra. */
+.mp-vida {
+  transform-origin: 50% 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.mp-vida.mp-feliz {
+  animation: feliz 560ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+.mp-animal {
+  transform-origin: 50% 100%;
+  transition: filter 320ms ease-out;
+}
+@media (hover: hover) {
+  .mp-vida:hover .mp-animal {
+    filter: brightness(1.035) saturate(1.06) drop-shadow(0 0 9px rgb(255 226 150 / 0.55));
+  }
+}
+.mp-animal-dorado {
+  animation: vida-dorado 7.5s ease-in-out infinite;
+}
+.mp-animal-manchado {
+  animation: vida-manchado 5.4s ease-in-out infinite;
+}
+.mp-animal-gata {
+  animation: vida-gata 4.6s ease-in-out infinite;
+}
+.mp-animal-atigrado {
+  animation: vida-atigrado 6.2s ease-in-out infinite;
+}
+
+/* "z" de la gata dormida: tinta de acuarela casi transparente sobre el ovillo. */
+.mp-zetas {
+  position: absolute;
+  left: 56%;
+  bottom: 84%;
+  width: 0;
+  height: 0;
+}
+.mp-zeta {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(0.85rem, 1.5vw, 1.25rem);
+  line-height: 1;
+  color: #8c6d5c;
+  opacity: 0;
+  animation: zeta 5.1s ease-out infinite;
+}
+.mp-zeta:nth-child(2) {
+  font-size: clamp(0.7rem, 1.2vw, 1rem);
+}
+.mp-zeta:nth-child(3) {
+  font-size: clamp(0.58rem, 1vw, 0.85rem);
+}
+
+/* Portada: al entrar, el prado avanza despacio —como caminar hacia adelante por
+ * el pasto bañado de sol— y el logo con el botón se elevan, se suavizan y se
+ * desvanecen, mientras el velo de amanecer florece encima. */
+.portada-pradera {
+  transform-origin: 50% 100%;
+  transition:
+    transform 780ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 780ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.portada-centro {
+  transition:
+    transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 600ms ease-in-out,
+    filter 600ms ease-out;
+}
+.portada[data-saliendo="true"] .portada-pradera {
+  transform: scale(1.09) translateY(12px);
+  filter: blur(2.5px);
+}
+.portada[data-saliendo="true"] .portada-centro {
+  transform: translateY(-24px);
+  opacity: 0;
+  filter: blur(4px);
+}
+
+/* Velo de amanecer: la neblina dorada de la mañana que cubre el cambio de vista.
+ * Florece (opacidad 0 → 1) al salir, con un destello cálido al centro que se
+ * expande como un amanecer, y se disipa despacio al entrar la vista nueva. */
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.04);
+  background: radial-gradient(
+    ellipse at 50% 62%,
+    rgb(255 248 230 / 1) 0%,
+    #faf8f2 50%,
+    #f1f5ea 80%,
+    #e6f1e7 100%
+  );
+}
+.velo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(0.6);
+  background: radial-gradient(
+    circle at 50% 56%,
+    rgb(255 226 150 / 0.62) 0%,
+    rgb(255 236 186 / 0.3) 24%,
+    rgb(255 244 214 / 0.1) 44%,
+    transparent 62%
+  );
+}
+.velo[data-fase="saliendo"] {
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 720ms cubic-bezier(0.4, 0, 0.2, 1),
+    transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.velo[data-fase="saliendo"]::after {
+  opacity: 1;
+  transform: scale(1.15);
+  transition:
+    opacity 640ms ease-out 80ms,
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.velo[data-fase="entrando"] {
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1) 60ms;
+}
+.velo[data-fase="entrando"]::after {
+  opacity: 0;
+  transform: scale(1.4);
+  transition:
+    opacity 520ms ease-out,
+    transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Volver a la portada es más ligero: ~1 s en total en vez de ~1,45 s. */
+.velo[data-ritmo="ligero"][data-fase="saliendo"] {
+  transition-duration: 500ms;
+}
+.velo[data-ritmo="ligero"][data-fase="saliendo"]::after {
+  transition-duration: 460ms, 640ms;
+}
+.velo[data-ritmo="ligero"][data-fase="entrando"] {
+  transition: opacity 500ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
+}
+.velo[data-ritmo="ligero"][data-fase="entrando"]::after {
+  transition-duration: 380ms, 520ms;
+}
+
+/* La landing sube con calma hasta quedar nítida mientras el velo se disipa. */
+.landing-entrando {
+  animation: landing-entrar 760ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* El ajuste global de packages/ui reduce la duración a casi cero, pero una
+ * animación infinita de 0,01 ms parpadea en vez de quedarse quieta. */
+@media (prefers-reduced-motion: reduce) {
+  .entrada,
+  .flotar,
+  .nube,
+  .mp-respirar,
+  .mp-parpadeo,
+  .mp-cola,
+  .mp-oreja,
+  .mp-hierba,
+  .mp-asomar,
+  .mp-animal-dorado,
+  .mp-animal-manchado,
+  .mp-animal-gata,
+  .mp-animal-atigrado,
+  .mp-sombra-aliento,
+  .mp-vida.mp-feliz {
+    animation: none;
+  }
+
+  /* Sin movimiento no hay "z" que suban: el cuadro queda compuesto y quieto. */
+  .mp-zetas {
+    display: none;
+  }
+  .mp-animal {
+    transition: none;
+  }
+
+  /* Cambio de vista sin desplazamientos ni desenfoque: sólo un fundido breve. El
+   * ajuste global recorta toda transición a 0,01 ms, así que el velo y el logo
+   * la reponen con !important. */
+  .portada-pradera,
+  .portada[data-saliendo="true"] .portada-pradera,
+  .portada[data-saliendo="true"] .portada-centro,
+  .velo,
+  .velo[data-fase="saliendo"],
+  .velo[data-fase="entrando"] {
+    transform: none;
+    filter: none;
+  }
+  .velo::after {
+    display: none;
+  }
+  .portada-centro {
+    transition: opacity 180ms ease-in-out !important;
+    transition-duration: 180ms !important;
+  }
+  .velo[data-fase="saliendo"],
+  .velo[data-fase="entrando"],
+  .velo[data-ritmo="ligero"][data-fase="saliendo"],
+  .velo[data-ritmo="ligero"][data-fase="entrando"] {
+    transition: opacity 180ms ease-in-out !important;
+    transition-duration: 180ms !important;
+  }
+  .landing-entrando {
+    animation: asomar 180ms ease-out backwards !important;
+    animation-duration: 180ms !important;
+  }
+}

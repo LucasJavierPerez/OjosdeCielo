@@ -20,7 +20,8 @@ RUN corepack enable
 # Primero los manifiestos: si no cambian, Docker reutiliza la capa de install.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json ./
 COPY apps/admin/package.json apps/admin/
-COPY apps/admin/package.json apps/admin/
+COPY apps/cliente/package.json apps/cliente/
+COPY apps/web/package.json apps/web/
 COPY packages/core/package.json packages/core/
 COPY packages/db/package.json packages/db/
 COPY packages/ui/package.json packages/ui/
