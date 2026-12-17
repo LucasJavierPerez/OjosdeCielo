@@ -3127,6 +3127,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      archivar_internacion: {
+        Args: { p_internacion_id: string }
+        Returns: undefined
+      }
       archivar_mascota: { Args: { p_mascota_id: string }; Returns: undefined }
       avisar_hallazgo: {
         Args: { p_contacto?: string; p_mensaje: string; p_token: string }

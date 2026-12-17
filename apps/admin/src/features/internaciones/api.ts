@@ -161,6 +161,7 @@ export function useInternacionesDePaciente(supabase: ClienteSupabase, mascotaId:
           'id, tipo, motivo, diagnostico, direccion, estado, ingreso_en, egreso_en, motivo_egreso',
         )
         .eq('mascota_id', mascotaId)
+        .is('archivado_en', null)
         .order('ingreso_en', { ascending: false });
       if (error) throw error;
       return data;
@@ -473,6 +474,28 @@ export function useCerrarInternacion(supabase: ClienteSupabase, id: string) {
       void qc.invalidateQueries({ queryKey: ['internaciones', 'activas'] });
       void qc.invalidateQueries({ queryKey: ['internaciones', 'con-saldo'] });
       // La ficha del paciente muestra el estado de sus internaciones.
+      void qc.invalidateQueries({ queryKey: ['internacion', 'de-paciente'] });
+    },
+  });
+}
+
+/**
+ * Archiva un episodio de internación o atención a domicilio sin eliminar su
+ * historia ni los registros de cobro asociados (`archivado_en`).
+ */
+export function useArchivarInternacion(supabase: ClienteSupabase) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (internacionId: string): Promise<void> => {
+      const { error } = await supabase.rpc('archivar_internacion', {
+        p_internacion_id: internacionId,
+      });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: (_r, internacionId) => {
+      void qc.invalidateQueries({ queryKey: clavesInternacion.detalle(internacionId) });
+      void qc.invalidateQueries({ queryKey: ['internaciones', 'activas'] });
+      void qc.invalidateQueries({ queryKey: ['internaciones', 'con-saldo'] });
       void qc.invalidateQueries({ queryKey: ['internacion', 'de-paciente'] });
     },
   });

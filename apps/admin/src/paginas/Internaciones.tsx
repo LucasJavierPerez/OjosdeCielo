@@ -1,6 +1,6 @@
-import { diasInternado, ETIQUETA_ESPECIE, formatearFecha } from '@ojosdecielo/core';
+import { diasInternado, ETIQUETA_ESPECIE, formatearFecha, tieneRol } from '@ojosdecielo/core';
 import type { Especie } from '@ojosdecielo/db';
-import { Cargando, cn, MensajeError, Vacio } from '@ojosdecielo/ui';
+import { Boton, Cargando, cn, MensajeError, Vacio } from '@ojosdecielo/ui';
 import { useAuth } from '@ojosdecielo/ui/auth';
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router';
@@ -9,6 +9,7 @@ import {
   type EpisodioTipo,
   type InternacionActiva,
   type InternacionConSaldo,
+  useArchivarInternacion,
   useInternacionesActivas,
   useInternacionesConSaldo,
 } from '../features/internaciones/api.js';
@@ -46,9 +47,13 @@ export function Domicilios() {
 }
 
 function ListaEpisodios({ tipo }: { tipo: EpisodioTipo }) {
-  const { supabase } = useAuth();
+  const { supabase, perfil } = useAuth();
   const copia = COPIA[tipo];
   const [pestania, setPestania] = useState<'activas' | 'saldo'>('activas');
+  const [errorAccion, setErrorAccion] = useState<string | null>(null);
+  const puedoArchivar = perfil
+    ? tieneRol(perfil.roles, 'veterinario') || tieneRol(perfil.roles, 'administrador')
+    : false;
   const activas = useInternacionesActivas(supabase, tipo);
   const conSaldo = useInternacionesConSaldo(supabase, tipo);
 
@@ -65,12 +70,26 @@ function ListaEpisodios({ tipo }: { tipo: EpisodioTipo }) {
         </Tab>
       </div>
 
+      {errorAccion && (
+        <div className="mt-4">
+          <MensajeError detalle={errorAccion} />
+        </div>
+      )}
+
       {pestania === 'activas' && (
         <Seccion
           query={activas}
           vacio={{ titulo: 'Nada por ahora', descripcion: copia.vacioActivas }}
         >
-          {(fila) => <TarjetaActiva key={fila.id} i={fila} base={copia.base} />}
+          {(fila) => (
+            <TarjetaActiva
+              key={fila.id}
+              i={fila}
+              base={copia.base}
+              puedoArchivar={puedoArchivar}
+              onError={setErrorAccion}
+            />
+          )}
         </Seccion>
       )}
 
@@ -79,7 +98,15 @@ function ListaEpisodios({ tipo }: { tipo: EpisodioTipo }) {
           query={conSaldo}
           vacio={{ titulo: 'Sin saldos pendientes', descripcion: copia.vacioSaldo }}
         >
-          {(fila) => <TarjetaSaldo key={fila.id} i={fila} base={copia.base} />}
+          {(fila) => (
+            <TarjetaSaldo
+              key={fila.id}
+              i={fila}
+              base={copia.base}
+              puedoArchivar={puedoArchivar}
+              onError={setErrorAccion}
+            />
+          )}
         </Seccion>
       )}
     </Layout>
@@ -143,62 +170,130 @@ function Seccion<T extends { id: string }>({
   return <div className="mt-4 grid gap-3 sm:grid-cols-2">{query.data.map(children)}</div>;
 }
 
-function TarjetaActiva({ i, base }: { i: InternacionActiva; base: string }) {
-  const dias = diasInternado(i.ingreso_en);
+function AccionArchivarEpisodio({
+  id,
+  onError,
+}: {
+  id: string;
+  onError: (e: string | null) => void;
+}) {
+  const { supabase } = useAuth();
+  const archivar = useArchivarInternacion(supabase);
+  const [confirmando, setConfirmando] = useState(false);
+
   return (
-    <Link
-      to={`${base}/${i.id}`}
-      className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-marca-300"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-medium text-slate-900">{i.mascota}</span>
-        <span className="text-xs text-slate-500">
-          {ETIQUETA_ESPECIE[i.especie as Especie] ?? i.especie}
+    <div className="mt-3 flex justify-end border-t border-slate-100 pt-2">
+      {confirmando ? (
+        <span className="inline-flex items-center gap-2 text-xs">
+          <span className="text-slate-500">¿Archivar?</span>
+          <button
+            type="button"
+            disabled={archivar.isPending}
+            onClick={() => {
+              onError(null);
+              archivar.mutate(id, { onError: (e) => onError(e.message) });
+            }}
+            className="font-medium text-red-600 hover:underline disabled:opacity-50"
+          >
+            Sí
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmando(false)}
+            className="text-slate-500 hover:underline"
+          >
+            No
+          </button>
         </span>
-      </div>
-      <p className="mt-1 line-clamp-2 text-sm text-slate-600">{i.motivo}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-        <span>
-          Día {dias} · desde {formatearFecha(i.ingreso_en)}
-        </span>
-        {i.tipo === 'domicilio' && i.direccion && <span>· {i.direccion}</span>}
-        {i.tipo === 'internacion' && i.ubicacion && <span>· {i.ubicacion}</span>}
-        <span>· {i.profesional}</span>
-      </div>
-      <div className="mt-2 flex items-center justify-between text-sm">
-        <span className="text-slate-500">Total {pesos(Number(i.total_cargos))}</span>
-        {Number(i.saldo) > 0 ? (
-          <span className="font-medium text-amber-700">Saldo {pesos(Number(i.saldo))}</span>
-        ) : (
-          <span className="text-emerald-700">Al día</span>
-        )}
-      </div>
-    </Link>
+      ) : (
+        <Boton
+          variante="texto"
+          className="text-xs text-red-600"
+          onClick={() => setConfirmando(true)}
+        >
+          Archivar
+        </Boton>
+      )}
+    </div>
   );
 }
 
-function TarjetaSaldo({ i, base }: { i: InternacionConSaldo; base: string }) {
+function TarjetaActiva({
+  i,
+  base,
+  puedoArchivar,
+  onError,
+}: {
+  i: InternacionActiva;
+  base: string;
+  puedoArchivar: boolean;
+  onError: (e: string | null) => void;
+}) {
+  const dias = diasInternado(i.ingreso_en);
   return (
-    <Link
-      to={`${base}/${i.id}`}
-      className="block rounded-xl border border-slate-200 bg-white p-4 hover:border-marca-300"
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-medium text-slate-900">{i.mascota}</span>
-        <span className="text-xs text-slate-500">
-          {ETIQUETA_ESPECIE[i.especie as Especie] ?? i.especie}
-        </span>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
-        <span>Alta {formatearFecha(i.egreso_en)}</span>
-        <span>· {i.profesional}</span>
-      </div>
-      <div className="mt-2 flex items-center justify-between text-sm">
-        <span className="text-slate-500">
-          Cobrado {pesos(Number(i.total_pagado))} de {pesos(Number(i.total_cargos))}
-        </span>
-        <span className="font-medium text-amber-700">Saldo {pesos(Number(i.saldo))}</span>
-      </div>
-    </Link>
+    <div className="rounded-xl border border-slate-200 bg-white p-4 hover:border-marca-300">
+      <Link to={`${base}/${i.id}`} className="block">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-medium text-slate-900">{i.mascota}</span>
+          <span className="text-xs text-slate-500">
+            {ETIQUETA_ESPECIE[i.especie as Especie] ?? i.especie}
+          </span>
+        </div>
+        <p className="mt-1 line-clamp-2 text-sm text-slate-600">{i.motivo}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+          <span>
+            Día {dias} · desde {formatearFecha(i.ingreso_en)}
+          </span>
+          {i.tipo === 'domicilio' && i.direccion && <span>· {i.direccion}</span>}
+          {i.tipo === 'internacion' && i.ubicacion && <span>· {i.ubicacion}</span>}
+          <span>· {i.profesional}</span>
+        </div>
+        <div className="mt-2 flex items-center justify-between text-sm">
+          <span className="text-slate-500">Total {pesos(Number(i.total_cargos))}</span>
+          {Number(i.saldo) > 0 ? (
+            <span className="font-medium text-amber-700">Saldo {pesos(Number(i.saldo))}</span>
+          ) : (
+            <span className="text-emerald-700">Al día</span>
+          )}
+        </div>
+      </Link>
+      {puedoArchivar && <AccionArchivarEpisodio id={i.id} onError={onError} />}
+    </div>
+  );
+}
+
+function TarjetaSaldo({
+  i,
+  base,
+  puedoArchivar,
+  onError,
+}: {
+  i: InternacionConSaldo;
+  base: string;
+  puedoArchivar: boolean;
+  onError: (e: string | null) => void;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-4 hover:border-marca-300">
+      <Link to={`${base}/${i.id}`} className="block">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="font-medium text-slate-900">{i.mascota}</span>
+          <span className="text-xs text-slate-500">
+            {ETIQUETA_ESPECIE[i.especie as Especie] ?? i.especie}
+          </span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+          <span>Alta {formatearFecha(i.egreso_en)}</span>
+          <span>· {i.profesional}</span>
+        </div>
+        <div className="mt-2 flex items-center justify-between text-sm">
+          <span className="text-slate-500">
+            Cobrado {pesos(Number(i.total_pagado))} de {pesos(Number(i.total_cargos))}
+          </span>
+          <span className="font-medium text-amber-700">Saldo {pesos(Number(i.saldo))}</span>
+        </div>
+      </Link>
+      {puedoArchivar && <AccionArchivarEpisodio id={i.id} onError={onError} />}
+    </div>
   );
 }

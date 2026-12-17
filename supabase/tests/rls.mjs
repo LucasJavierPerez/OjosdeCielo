@@ -3907,6 +3907,72 @@ console.log('\n=== 114. Servicios y gastos fijos ===');
     ? ok('El administrador ve el resumen con el último monto')
     : fail(`Resumen inesperado: ${errAdminResumen?.message ?? JSON.stringify(propio)}`);
 }
+
+console.log('\n=== 115. Archivar internación ===');
+{
+  const { data: pacArch } = await ana.sb.rpc('crear_mascota', {
+    p_nombre: 'Archivable',
+    p_especie: 'perro',
+  });
+  const { data: ep1, error: errEp1 } = await vet.sb.rpc('crear_internacion', {
+    p_mascota_id: pacArch.id,
+    p_motivo: 'Internación de prueba para archivar',
+  });
+  errEp1
+    ? fail(`No se pudo crear internación para archivar: ${errEp1.message}`)
+    : ok('Veterinario crea internación para archivar');
+
+  const { error: errAnaArch } = await ana.sb.rpc('archivar_internacion', {
+    p_internacion_id: ep1.id,
+  });
+  errAnaArch
+    ? ok('Un cliente no archiva internaciones')
+    : fail('FUGA: un cliente archivó una internación');
+
+  const { error: errRecArch } = await recepcion.sb.rpc('archivar_internacion', {
+    p_internacion_id: ep1.id,
+  });
+  errRecArch
+    ? ok('Recepción no archiva internaciones')
+    : fail('FUGA: recepción archivó una internación');
+
+  const { error: errVetArch } = await vet.sb.rpc('archivar_internacion', {
+    p_internacion_id: ep1.id,
+  });
+  errVetArch
+    ? fail(`El veterinario no pudo archivar: ${errVetArch.message}`)
+    : ok('El veterinario archiva una internación');
+
+  const { data: activasTrasArch } = await vet.sb.rpc('internaciones_activas', {
+    p_tipo: 'internacion',
+  });
+  !activasTrasArch?.some((x) => x.id === ep1.id)
+    ? ok('La internación archivada desaparece de activas')
+    : fail('La internación archivada sigue apareciendo en activas');
+
+  const { data: resTrasArch } = await vet.sb.rpc('resumen_internacion', {
+    p_internacion_id: ep1.id,
+  });
+  (resTrasArch?.length ?? 0) === 0
+    ? ok('resumen_internacion excluye episodios archivados')
+    : fail('resumen_internacion devolvió un episodio archivado');
+
+  const { data: ep2, error: errEp2 } = await vet.sb.rpc('crear_internacion', {
+    p_mascota_id: pacArch.id,
+    p_motivo: 'Segunda internación tras archivar la anterior',
+  });
+  errEp2
+    ? fail(`No se pudo volver a internar tras archivar: ${errEp2.message}`)
+    : ok('Archivar libera la restricción de internación activa única');
+
+  const { error: errAdminArch } = await admin.sb.rpc('archivar_internacion', {
+    p_internacion_id: ep2.id,
+  });
+  errAdminArch
+    ? fail(`El administrador no pudo archivar: ${errAdminArch.message}`)
+    : ok('El administrador también puede archivar internaciones');
+}
+
 console.log(
   fallos === 0
     ? '\n\x1b[32m▸ Todas las verificaciones pasaron\x1b[0m\n'

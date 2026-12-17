@@ -7,6 +7,7 @@ import {
   MOTIVOS_EGRESO,
   puedeCargarHistoriaClinica,
   TIPOS_ESTUDIO_SUGERIDOS,
+  tieneRol,
   VIAS_ADMINISTRACION,
 } from '@ojosdecielo/core';
 import type { Especie } from '@ojosdecielo/db';
@@ -23,6 +24,7 @@ import {
   useActualizarResultadoEstudio,
   useAdjuntosInternacion,
   useAgregarCargo,
+  useArchivarInternacion,
   useCargos,
   useCerrarInternacion,
   useEstudios,
@@ -53,11 +55,18 @@ const MEDIOS: { valor: string; texto: string }[] = [
 
 export function FichaInternacion() {
   const { id = '' } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { supabase, perfil } = useAuth();
   const { data: i, isLoading, isError, refetch } = useInternacion(supabase, id);
+  const archivar = useArchivarInternacion(supabase);
+  const [confirmandoArchivado, setConfirmandoArchivado] = useState(false);
+  const [errorArchivado, setErrorArchivado] = useState<string | null>(null);
 
   const puedoClinica = perfil ? puedeCargarHistoriaClinica(perfil.roles) : false;
   const puedoCobrar = perfil ? esPersonalClinica(perfil.roles) : false;
+  const puedoArchivar = perfil
+    ? tieneRol(perfil.roles, 'veterinario') || tieneRol(perfil.roles, 'administrador')
+    : false;
 
   if (isLoading) {
     return (
@@ -109,7 +118,53 @@ export function FichaInternacion() {
             ? `${esDomicilio ? 'En seguimiento' : 'Internado'} · día ${diasInternado(i.ingreso_en)}`
             : 'Cerrada'}
         </span>
+        {puedoArchivar &&
+          (confirmandoArchivado ? (
+            <span className="inline-flex items-center gap-1.5 text-sm">
+              <span className="text-slate-500">
+                ¿Archivar {esDomicilio ? 'esta visita' : 'esta internación'}?
+              </span>
+              <button
+                type="button"
+                disabled={archivar.isPending}
+                onClick={() => {
+                  setErrorArchivado(null);
+                  archivar.mutate(id, {
+                    onSuccess: () =>
+                      void navigate(esDomicilio ? '/domicilios' : '/internaciones', {
+                        replace: true,
+                      }),
+                    onError: (e) => setErrorArchivado(e.message),
+                  });
+                }}
+                className="font-medium text-red-600 hover:underline disabled:opacity-50"
+              >
+                Sí
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmandoArchivado(false)}
+                className="text-slate-500 hover:underline"
+              >
+                No
+              </button>
+            </span>
+          ) : (
+            <Boton
+              variante="texto"
+              className="text-sm text-red-600"
+              onClick={() => setConfirmandoArchivado(true)}
+            >
+              Archivar
+            </Boton>
+          ))}
       </div>
+
+      {errorArchivado && (
+        <div className="mt-3">
+          <MensajeError detalle={errorArchivado} />
+        </div>
+      )}
 
       <p className="mt-1 text-sm text-slate-500">
         {esDomicilio ? 'Inicio' : 'Ingreso'} {formatearFechaHora(i.ingreso_en)}

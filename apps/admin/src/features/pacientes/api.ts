@@ -95,6 +95,26 @@ export function useActualizarPaciente(supabase: ClienteSupabase, id: string) {
   });
 }
 
+/**
+ * Archiva un paciente sin perder su historia clínica (`archivado_en`).
+ * La RPC cancela también los recordatorios pendientes.
+ */
+export function useArchivarPaciente(supabase: ClienteSupabase) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (mascotaId: string): Promise<void> => {
+      const { error } = await supabase.rpc('archivar_mascota', { p_mascota_id: mascotaId });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: (_r, mascotaId) => {
+      void qc.invalidateQueries({ queryKey: ['pacientes'] });
+      void qc.invalidateQueries({ queryKey: claves.mascota(mascotaId) });
+      void qc.invalidateQueries({ queryKey: ['internaciones', 'activas'] });
+      void qc.invalidateQueries({ queryKey: ['internaciones', 'con-saldo'] });
+    },
+  });
+}
+
 export interface ContactoPaciente {
   id: string;
   perfil_id: string | null;

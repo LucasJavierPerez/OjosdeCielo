@@ -15,7 +15,7 @@ import {
 import { Boton, Cargando, cn, MensajeError } from '@ojosdecielo/ui';
 import { useAuth } from '@ojosdecielo/ui/auth';
 import { type ReactNode, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { Layout } from '../componentes/Layout.js';
 import { Historial } from '../features/clinica/Historial.js';
 import {
@@ -25,6 +25,7 @@ import {
 } from '../features/internaciones/api.js';
 import { IniciarInternacion } from '../features/internaciones/IniciarInternacion.js';
 import {
+  useArchivarPaciente,
   usePaciente,
   useSaludPaciente,
   useTutoresPaciente,
@@ -55,8 +56,10 @@ interface RegistroSalud {
 
 export function FichaPaciente() {
   const { id = '' } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { supabase, perfil } = useAuth();
   const { data: mascota, isLoading, isError, refetch } = usePaciente(supabase, id);
+  const archivar = useArchivarPaciente(supabase);
   const { data: salud } = useSaludPaciente(supabase, id);
   const { data: tutores } = useTutoresPaciente(supabase, id);
   const { data: internaciones } = useInternacionesDePaciente(supabase, id);
@@ -71,6 +74,8 @@ export function FichaPaciente() {
   const [editando, setEditando] = useState<string | null>(null);
   const [creandoCuenta, setCreandoCuenta] = useState<string | null>(null);
   const [editandoPaciente, setEditandoPaciente] = useState(false);
+  const [confirmandoArchivado, setConfirmandoArchivado] = useState(false);
+  const [errorArchivado, setErrorArchivado] = useState<string | null>(null);
   const [nuevoEpisodio, setNuevoEpisodio] = useState<EpisodioTipo | null>(null);
 
   if (isLoading) {
@@ -111,6 +116,42 @@ export function FichaPaciente() {
             Editar
           </Boton>
         )}
+        {puedoEditarFicha &&
+          !mascota.archivado_en &&
+          (confirmandoArchivado ? (
+            <span className="inline-flex items-center gap-1.5 text-sm">
+              <span className="text-slate-500">¿Archivar paciente?</span>
+              <button
+                type="button"
+                disabled={archivar.isPending}
+                onClick={() => {
+                  setErrorArchivado(null);
+                  archivar.mutate(id, {
+                    onSuccess: () => void navigate('/pacientes', { replace: true }),
+                    onError: (e) => setErrorArchivado(e.message),
+                  });
+                }}
+                className="font-medium text-red-600 hover:underline disabled:opacity-50"
+              >
+                Sí
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmandoArchivado(false)}
+                className="text-slate-500 hover:underline"
+              >
+                No
+              </button>
+            </span>
+          ) : (
+            <Boton
+              variante="texto"
+              className="text-sm text-red-600"
+              onClick={() => setConfirmandoArchivado(true)}
+            >
+              Archivar
+            </Boton>
+          ))}
         {internacionActiva && (
           <Link
             to={`/internaciones/${internacionActiva.id}`}
@@ -150,6 +191,12 @@ export function FichaPaciente() {
           </>
         )}
       </div>
+
+      {errorArchivado && (
+        <div className="mt-3">
+          <MensajeError detalle={errorArchivado} />
+        </div>
+      )}
 
       {nuevoEpisodio && (
         <IniciarInternacion
